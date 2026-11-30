@@ -1,5 +1,5 @@
 import type { VueWrapper } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import moment from 'moment'
 import { EventEmittersNames, testOn } from '../shared-tests/test-case-generator'
@@ -11,6 +11,17 @@ import {
   mountDateFieldWithDefaultProps, setAndCheckInputValue, testChangeInputValue,
   testOnCallEventEmitAndEqualValue,
 } from '../shared-tests/date-field'
+
+// mid-month "today": today ±5 days stay in one calendar month, so the checked days are rendered.
+// Hoisted because flatpickr reads the current date once, when its module is imported.
+const FIXED_NOW = vi.hoisted(() => {
+  const fixedNow = new Date(2026, 5, 15, 12, 0, 0).getTime()
+
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(fixedNow)
+
+  return fixedNow
+})
 
 describe('DateField.vue', () => {
   it('Render multiple inputs on range mode', async () => {
@@ -166,7 +177,7 @@ describe('DateField.vue', () => {
     const MINUTE_SELECTOR = 'input.flatpickr-minute'
     const RANGE_SEPARATOR = ' to '
 
-    const now = new Date()
+    const now = new Date(FIXED_NOW)
     const savedHours = 9
     const savedMinutes = 37
 
