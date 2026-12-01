@@ -18,6 +18,7 @@
 ## Models
 
 - [[filter]] — filter (модель)
+- [[number]] — NumberBaseField
 - [[permission]] — permission (модель)
 
 ## Patterns
