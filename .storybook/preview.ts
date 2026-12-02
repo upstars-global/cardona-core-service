@@ -8,6 +8,9 @@ import * as components from 'vuetify/components'
 import { VBtn } from 'vuetify/components/VBtn'
 import * as directives from 'vuetify/directives'
 
+// Vuetify component overrides the app loads in src/plugins/vuetify/index.ts (base/libs/vuetify/_overrides.scss +
+// template/libs/vuetify/overrides.scss). Same order as in the app: before 'vuetify/styles'.
+import '../src/@core/scss/template/libs/vuetify/index.scss'
 // Vuetify base styles (must come before project overrides)
 import 'vuetify/styles'
 // Iconify icon definitions — all .tabler-* and .custom-* mask-image classes.
