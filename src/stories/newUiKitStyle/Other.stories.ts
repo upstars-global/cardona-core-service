@@ -7,10 +7,6 @@ import { IconsList } from '../../@model/enums/icons'
 import { useProjectLayout } from './_projectLayout'
 import { useSeededUser } from './_seedUser'
 
-// The app loads this stylesheet through `@layouts/styles/index.scss`; Storybook does not. Without it `.ps` has no
-// `overflow: hidden !important` and no rails / thumbs.
-import 'vue3-perfect-scrollbar/dist/vue3-perfect-scrollbar.min.css'
-
 /**
  * Figma: Design System B2B → other (node 205:2668): profile, divider, label, scroll, avatar, empty-message, loader-main,
  * timeline, logo — one page with every part, light and dark.

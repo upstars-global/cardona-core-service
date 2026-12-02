@@ -1,66 +1,46 @@
-import { onBeforeUnmount, onMounted } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { IconsList } from '../../@model/enums/icons'
-import SidemenuFrame from './_SidemenuFrame.vue'
+import DefaultLayout from '../../layouts/default.vue'
+import { useLayoutConfigStore } from '../../@layouts/stores/config'
 import { useProjectLayout } from './_projectLayout'
 import { useSeededUser } from './_seedUser'
-import type { VerticalNavItems } from '@layouts/types'
+import { registerStorybookRoutes } from './_navigation'
 
 /**
  * Figma: Design System B2B → sidemenu (node 400:1930): `sidemenu-item / full` and `sidemenu-item / collapsed`
  * (type = menu / submenu / separator, state = default / selected / parent) inside `sidemenu-slot`, light and dark.
  *
- * Built from the REAL `layouts/default/components/SideBar.vue` (a `VList` with `VListGroup` / `VListItem` /
- * `VListSubheader`) inside the same surrounding as in `layouts/default.vue`: `VLayout.custom-layout` >
- * `VNavigationDrawer` (`permanent`, `width="252"`, `rail` + `rail-width="64"` when collapsed, `.bg-sidebar`) with the real
- * `ProductSelect`, `ProjectSelect`, the toggle icon, `PerfectScrollbar` > `.sidebar-nav` > `SideBar` and the bottom
- * `CustomMenu`. See `_SidemenuFrame.vue`.
+ * This is the REAL `layouts/default.vue` — the layout every panel renders (sidebar with `ProductSelect`, `ProjectSelect`,
+ * the toggle icon, `PerfectScrollbar` > `SideBar.vue`, `CustomMenu`, plus the app bar and the content area). Nothing is copied
+ * or re-implemented: its scoped styles, `SideBar.vue`, `assets/styles`, `@core/scss`, the `@layouts/styles` the panels load and
+ * the theme come from the project, so a change in any of them shows up here as it does in the app.
  *
- * Styles that apply to it (nothing is added in the story):
- * - `SideBar.vue` scoped: `.nav-heading`, `.child-list-item` (42px inline start padding)
- * - `layouts/default.vue` scoped (`.bg-sidebar`, `.sidebar-nav`, `.custom-layout :deep(...)`: white title / icon, the
- *   6% white active overlay, the rail transition and the rail rules that hide titles / arrows / children and turn the
- *   heading into a short line) — they are scoped to that file, so `_SidemenuFrame.vue` carries a copy
- * - theme tokens `sidebar` (#252833) and `on-sidebar` (#fff), the same in light and dark
- * - `assets/styles/layouts/default/components/v-list.scss` (`body[data-layout="default"]`) and
- *   `layouts/default/index.scss` (`.v-navigation-drawer { position: fixed !important }`, hence the `transform` boxes)
- * - `@core/scss/template/_components.scss` / `@core/scss/base/libs/vuetify/_overrides.scss` (`.v-list-item` radius, hover /
- *   active overlay, icon sizes, active color), the Vuetify defaults for `VList` (`density: comfortable`, overridden by `compact`)
- *
- * Not related to this component (so not applied): `assets/styles/layouts/default/components/sidebar/*` and
- * `VerticalNav.vue` style the legacy `.layout-vertical-nav` / `.nav-link` / `.nav-group` markup, which the default layout does not render.
+ * The menu DATA is the only thing replaced: `layouts/default.vue` imports `useAppsAndPages` from `@/navigation/vertical/apps-and-pages`,
+ * and `.storybook/main.ts` resolves that module to `_navigation.ts` (a Vite plugin) (headings, groups, nested items, enough items to scroll), because
+ * the core's own menu is four flat links and each panel brings its own. Layout, `SideBar.vue` and every style stay the project's.
  *
  * Mapping of Figma → project:
- * - `type=menu, state=default`  → a `VListItem` link / a closed `VListGroup` activator with the chevron (`ChevronRightIcon`)
- * - `type=menu, state=selected` → a `VListItem` whose route matches (`:active`)
- * - `type=menu, state=parent`   → a `VListGroup` activator with an active child (`:active`, open, `ChevronDownIcon`)
- * - `type=submenu`              → the group's `VListItem` children (`.child-list-item`); the selected one is `:active`
- * - `type=separator`            → `VListSubheader.nav-heading` (an item with `heading`)
- * - `type=product`              → `ProductSelect.vue` (the short badge + name + `VueSelect`; two products, so it is a select)
- * - `type=project`              → `ProjectSelect.vue` (`VueSelect` with the project logo / first letter)
- * - `type=open-menu`            → the `sidebar-menu-mode` toggle icon of `default.vue` (`CircleDotIcon` pinned, `CircleIcon` unpinned)
- * - `sidemenu-item / collapsed` → the rail drawer with `is-collapsed`; the same rail while the pointer is over it is the
- *   "collapsed + hovered" frame (`is-hovering`, 252px, expanded content)
- * - bottom user block                 → `CustomMenu.vue` (avatar + name); the menu is shown open in the first frame
- * - "Back" button (`isMenuTypeMain=false`) → the last frame (the admin menu has no project select)
+ * - `type=menu, state=default / selected` → a `VListItem` of `SideBar.vue` (the selected one is the active route)
+ * - `type=menu, state=parent`             → a `VListGroup` activator with an active child (`StorybookPlayers` > `StorybookPayouts` are
+ *   nested routes, so the link of the parent record, the `Finance` group and `Payouts` are all active)
+ * - `type=submenu`                        → the group's `VListItem` children (`.child-list-item`)
+ * - `type=separator`                      → `VListSubheader.nav-heading` (an item with `heading`)
+ * - `type=product` / `type=project`      → `ProductSelect.vue` / `ProjectSelect.vue` (the project select needs the Neocore product)
+ * - `type=open-menu`                      → the `sidebar-menu-mode` toggle icon (`CircleDotIcon` pinned, `CircleIcon` unpinned);
+ *   it is the real toggle — click it to collapse / expand
+ * - `sidemenu-item / collapsed`           → the rail (`isVerticalNavCollapsed`, `rail-width="64"`)
+ * - "collapsed + hovered"                 → the rail after a real `mouseenter` (the story dispatches it), 252px over the content
+ * - bottom user block                     → `CustomMenu.vue`
  *
- * The menu has more sections than fit in the drawer, so the `PerfectScrollbar` area scrolls (full and rail).
+ * State the layout reads: the seeded user store (two products, three projects, the user "John Doe"), `layoutConfig.isVerticalNavCollapsed`
+ * (a cookie shared by every app on `localhost`, so it is restored on unmount) and the router (the routes the menu links to are
+ * registered here and removed on unmount).
  *
- * The user store is seeded (two products, three projects, the user "John Doe") and restored on unmount. To get "selected",
- * "parent" and "submenu selected" on one page the story also registers a few routes and opens a nested one
- * (`StorybookPlayers` > `StorybookPayouts`), so the link of the parent record and the child are both active; the routes are
- * removed and the router goes back to `/` on unmount.
+ * The layout switches to a temporary drawer under 1280px (`isSmallScreen`); keep the preview wider than that. Every box is a
+ * `transform` context because the project makes `.v-navigation-drawer` `position: fixed !important`.
  *
- * Not rendered: a pinned `hover` state. The hover look comes from `:hover` (`.v-list-item:hover > .v-list-item__overlay`
- * in the `@core` overrides) and cannot be forced without custom CSS — hover over any item in the story to see it.
- * The badge is not rendered either: `SideBar.vue` never reads `badgeContent` (the Figma `badge` has no project counterpart).
- * Do not pick another product / project in the selects: like in the app that reloads the page / changes the route.
- *
- * Differences worth looking at when comparing with Figma: the drawer is 252px wide and the rail 64px (Figma 236 / 48 inner),
- * the selected item is the primary color from `.v-list-item--active` while the group header shows only a 6% white overlay,
- * the heading is 12px with `on-sidebar` at 45% and in the rail it is a short line, the product badge is `bg-info`
- * (Figma: the logo color) and the first letter is used instead of a logo.
+ * Not rendered: a pinned CSS `:hover` of a menu item (hover over one to see it).
  */
 const meta = {
   title: 'New UI kit style/sidemenu (SideBar layouts/default)',
@@ -70,125 +50,65 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const icon = (name: IconsList) => ({ icon: name })
+type Variant = 'full' | 'collapsed' | 'collapsed-hovered'
 
-const items: VerticalNavItems = [
-  { heading: 'Main' },
-  { title: 'Dashboard', to: 'StorybookDashboard', icon: icon(IconsList.HomeIcon) },
-  { title: 'Players', to: 'StorybookPlayers', icon: icon(IconsList.UsersIcon) },
-  {
-    title: 'Finance',
-    icon: icon(IconsList.CreditCardIcon),
-    children: [
-      { title: 'Payments', to: 'StorybookPayments' },
-      { title: 'Payouts', to: 'StorybookPayouts' },
-      { title: 'Transactions', to: 'StorybookTransactions' },
-    ],
-  },
-  { title: 'Bonuses', to: 'StorybookBonuses', icon: icon(IconsList.GiftIcon) },
-  { title: 'Tournaments', to: 'StorybookTournaments', icon: icon(IconsList.TrophyIcon) },
-  { heading: 'Content' },
-  {
-    title: 'Games',
-    icon: icon(IconsList.ListIcon),
-    children: [
-      { title: 'Providers', to: 'StorybookProviders' },
-      { title: 'Categories', to: 'StorybookCategories' },
-    ],
-  },
-  { title: 'Localization', to: 'StorybookLocalization', icon: icon(IconsList.GlobeIcon) },
-  { title: 'Notifications', to: 'StorybookNotifications', icon: icon(IconsList.BellIcon) },
-  { heading: 'Reports' },
-  { title: 'Revenue', to: 'StorybookRevenue', icon: icon(IconsList.ReportIcon) },
-  { title: 'Calendar', to: 'StorybookCalendar', icon: icon(IconsList.CalendarIcon) },
-  { heading: 'Administration' },
-  { title: 'Security', to: 'StorybookSecurity', icon: icon(IconsList.ShieldCheckIcon) },
-  {
-    title: 'Settings',
-    icon: icon(IconsList.SettingsIcon),
-    children: [
-      { title: 'Roles', to: 'StorybookRoles' },
-      { title: 'Profile', to: 'StorybookProfile' },
-    ],
-  },
-]
-
-/** Names of every route a nav link points to (the nested `StorybookPayouts` is registered separately). */
-const collectRouteNames = (list: VerticalNavItems): string[] =>
-  list.flatMap(item => {
-    if ('children' in item)
-      return collectRouteNames(item.children)
-
-    return 'to' in item && typeof item.to === 'string' ? [item.to] : []
-  })
-
-const makeSetup = (theme: 'light' | 'dark') => () => {
+const makeSetup = (theme: 'light' | 'dark', variant: Variant) => () => {
   useProjectLayout(theme)
-  useSeededUser()
+  useSeededUser('neocore')
 
   const router = useRouter()
-  const page = { template: '<div />' }
+  const layoutConfig = useLayoutConfigStore()
+  const root = ref<HTMLElement | null>(null)
 
-  const nested = ['StorybookPlayers', 'StorybookPayouts']
+  const previousCollapsed = layoutConfig.isVerticalNavCollapsed
 
-  const removers = [
-    router.addRoute({
-      name: 'StorybookPlayers',
-      path: '/storybook-players',
-      component: page,
-      children: [{ name: 'StorybookPayouts', path: 'payouts', component: page }],
-    }),
-    ...collectRouteNames(items)
-      .filter(name => !nested.includes(name))
-      .map(name => router.addRoute({ name, path: `/${name}`, component: page })),
-  ]
+  layoutConfig.isVerticalNavCollapsed = variant !== 'full'
 
-  onMounted(() => {
-    router.push({ name: 'StorybookPayouts' })
+  const removeRoutes = registerStorybookRoutes(router)
+
+  onMounted(async () => {
+    await router.push({ name: 'StorybookPayouts' })
+    await nextTick()
+
+    // `default.vue` listens to a real `mouseenter` on the drawer; a pinned hover is the same event.
+    if (variant === 'collapsed-hovered')
+      root.value?.querySelector('.v-navigation-drawer')?.dispatchEvent(new MouseEvent('mouseenter'))
   })
 
   onBeforeUnmount(() => {
-    router.replace('/').finally(() => removers.forEach(remove => remove()))
+    layoutConfig.isVerticalNavCollapsed = previousCollapsed
+    router.replace('/').finally(removeRoutes)
   })
 
-  return { items }
+  return { root }
 }
 
 const captionClass = 'text-caption text-medium-emphasis mb-2'
 
-const boxStyle = 'position: relative; height: 640px; overflow: hidden; transform: translateZ(0)'
+const boxStyle = 'position: relative; width: 1280px; height: 640px; overflow: hidden; transform: translateZ(0)'
 
-const frame = (caption: string, width: number, props: string) => `
-      <div>
-        <div class="${captionClass}">${caption}</div>
-        <div style="${boxStyle}; width: ${width}px">
-          <SidemenuFrame :items="items" ${props} />
-        </div>
-      </div>`
-
-const template = (title: string) => `
+const template = (title: string, caption: string) => `
   <div>
     <div class="text-h5 mb-6">${title}</div>
-
-    <div class="d-flex flex-wrap" style="gap: 48px">${frame('sidemenu-slot / full (menu open)', 252, 'variant="full" is-menu-type-main menu-open')}${frame('sidemenu-slot / collapsed', 64, 'variant="collapsed" is-menu-type-main')}${frame('sidemenu-slot / collapsed + hovered', 252, 'variant="collapsed-hovered" is-menu-type-main')}${frame('sidemenu-slot / full (admin menu, Back button)', 252, 'variant="full"')}
+    <div class="${captionClass}">${caption}</div>
+    <div ref="root" style="${boxStyle}">
+      <DefaultLayout />
     </div>
   </div>
 `
 
-export const Light: Story = {
-  name: 'sidemenu / light',
+const story = (name: string, theme: 'light' | 'dark', variant: Variant, caption: string): Story => ({
+  name,
   render: () => ({
-    components: { SidemenuFrame },
-    setup: makeSetup('light'),
-    template: template('sidemenu / light'),
+    components: { DefaultLayout },
+    setup: makeSetup(theme, variant),
+    template: theme === 'dark' ? `<div class="pa-6">${template(name, caption)}</div>` : template(name, caption),
   }),
-}
+})
 
-export const Dark: Story = {
-  name: 'sidemenu / dark',
-  render: () => ({
-    components: { SidemenuFrame },
-    setup: makeSetup('dark'),
-    template: `<div class="pa-6">${template('sidemenu / dark')}</div>`,
-  }),
-}
+export const Light = story('sidemenu / light', 'light', 'full', 'sidemenu-slot / full (layouts/default.vue)')
+export const Dark = story('sidemenu / dark', 'dark', 'full', 'sidemenu-slot / full (layouts/default.vue)')
+export const CollapsedLight = story('sidemenu / collapsed / light', 'light', 'collapsed', 'sidemenu-slot / collapsed (rail)')
+export const CollapsedDark = story('sidemenu / collapsed / dark', 'dark', 'collapsed', 'sidemenu-slot / collapsed (rail)')
+export const CollapsedHoveredLight = story('sidemenu / collapsed + hovered / light', 'light', 'collapsed-hovered', 'sidemenu-slot / collapsed + hovered')
+export const CollapsedHoveredDark = story('sidemenu / collapsed + hovered / dark', 'dark', 'collapsed-hovered', 'sidemenu-slot / collapsed + hovered')
