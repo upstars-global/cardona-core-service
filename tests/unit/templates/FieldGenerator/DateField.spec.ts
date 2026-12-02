@@ -276,12 +276,25 @@ describe('DateField.vue', () => {
 
         expectDayEnabled(wrapper, savedDate)
 
-        await wrapper.setProps({ modelValue: getIso(getFutureMoment()) })
+        // Keep today in the displayed month: near a month boundary now + 5 days would switch the calendar
+        // to another month, and neighbouring days of today would not be rendered.
+        const futureMoment = getFutureMoment()
+        const sameMonthFuture = futureMoment.isSame(now, 'month') ? futureMoment : moment(now)
+
+        await wrapper.setProps({ modelValue: getIso(sameMonthFuture) })
         await nextTick()
 
-        expectDayDisabled(wrapper, moment(now).subtract(1, 'day'))
+        const startOfToday = moment(now).startOf('day')
+        const dayElements = wrapper.findAll('.flatpickr-day')
+
+        dayElements.forEach(day => {
+          const isPast = moment(day.attributes('aria-label'), 'MMMM D, YYYY').isBefore(startOfToday)
+
+          expect(day.classes().includes(DISABLED_CLASS)).toBe(isPast)
+        })
+
+        // Guard against a vacuous pass: today must be rendered and enabled
         expectDayEnabled(wrapper, moment(now))
-        expectDayEnabled(wrapper, moment(now).add(1, 'day'))
       })
 
       it('Does not restrict past days without the flag', () => {
