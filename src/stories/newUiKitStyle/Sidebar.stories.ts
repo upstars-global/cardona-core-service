@@ -14,7 +14,9 @@ import { useProjectLayout } from './_projectLayout'
  * `assets/styles/components/sidebar.scss` (`min-width: 30.75rem`, header color / weight) and the `@core` overrides.
  *
  * The drawer is `position: fixed` with a scrim, so each story wraps it in a box with `transform: translateZ(0)`
- * (only a layout trick: it makes the fixed drawer and its scrim relative to the box instead of the whole canvas).
+ * (only a layout trick: it makes the fixed drawer and its scrim relative to the box instead of the whole canvas). The default
+ * layout styles the scrim as `100vw x 100dvh` and the drawer as `position: fixed !important`
+ * (`assets/styles/layouts/default/index.scss`), so the box is `100dvh` high to let the scrim cover it fully, as in the app.
  * `SideBar` builds its rows only when the `item` prop CHANGES (non-immediate watch), so the item is set after mount.
  *
  * Mapping of Figma → project:
@@ -113,7 +115,7 @@ const template = (title: string) => `
     <div class="text-h5 mb-6">${title}</div>
 
     <div class="${captionClass}">sidebar-slot / sidebar-parts (real SideBar, always open)</div>
-    <div style="position: relative; width: 640px; height: 800px; overflow: hidden; transform: translateZ(0)">
+    <div style="position: relative; width: 640px; height: 100dvh; overflow: hidden; transform: translateZ(0)">
       <SideBar
         :sidebar-active="true"
         :item="item"
