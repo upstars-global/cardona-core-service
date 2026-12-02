@@ -107,7 +107,8 @@ const makeSetup = (theme: 'light' | 'dark') => () => {
   const allFilters = makeAllFilters()
 
   // The "Add filter" menu is a VMenu popup; it is opened by a real click on the button of `FilterSelector` once
-  // `FiltersBlock` has mounted. The popup is an overlay, so the section keeps a fixed height for it.
+  // `FiltersBlock` has mounted. The popup is an overlay (it is only rendered while its activator is inside the
+  // viewport), so this section is the FIRST one on the page and keeps a fixed height for the popup.
   const menuHost = ref<HTMLElement>()
 
   onMounted(() => {
@@ -148,6 +149,16 @@ const blockTitle = 'text-caption text-medium-emphasis mb-2'
 const template = (title: string) => `
   <div>
     <div class="text-h5 mb-6">${title}</div>
+
+    <div class="${blockTitle}">filter-area (FiltersBlock) — "Add filter" menu open (FilterSelector: VMenu, VList, VListItem)</div>
+    <div ref="menuHost" style="max-width: 1252px; min-height: 340px" class="mb-10">
+      <FiltersBlock
+        :entity-name="theme + '-menu'"
+        :filters="allFilters"
+        :default-selected-filters="menuDefaults"
+        is-open
+      />
+    </div>
 
     <div class="${blockTitle}">filter-actions (ListSearch)</div>
     <div style="max-width: 925px" class="mb-10">
@@ -230,16 +241,6 @@ const template = (title: string) => `
         :filters="allFilters"
         :default-selected-filters="smallDefaults"
         size="small"
-        is-open
-      />
-    </div>
-
-    <div class="${blockTitle}">filter-area (FiltersBlock) — "Add filter" menu open (FilterSelector: VMenu, VList, VListItem)</div>
-    <div ref="menuHost" style="max-width: 1252px; min-height: 340px" class="mb-10">
-      <FiltersBlock
-        :entity-name="theme + '-menu'"
-        :filters="allFilters"
-        :default-selected-filters="menuDefaults"
         is-open
       />
     </div>
