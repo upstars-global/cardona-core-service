@@ -38,7 +38,8 @@ const worker = setupWorker(
 )
 
 export default function () {
-  const workerUrl = `${import.meta.env.BASE_URL ?? '/'}mockServiceWorker.js`
+  // `sw-msw.js` wraps `mockServiceWorker.js` and keeps it away from `/storybook/*`
+  const workerUrl = `${import.meta.env.BASE_URL ?? '/'}sw-msw.js`
 
   worker.start({
     serviceWorker: {
