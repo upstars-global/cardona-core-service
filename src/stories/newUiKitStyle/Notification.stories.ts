@@ -19,9 +19,7 @@ import { useProjectLayout } from './_projectLayout'
  * Mapping of Figma variants (`notification`):
  * - `type=Error`   → `variant: 'error'`   + `IconsList.AlertTriangleIcon` (what `toastError` passes)
  * - `type=Success` → `variant: 'success'` + `IconsList.CheckCircleIcon`   (what `toastSuccess` passes)
- * - `type=Warning` / `type=Info` → the component accepts any `variant`, but NO helper produces them (`toastSuccess` and
- *   `toastError` are the only ones; `toastBase` is the generic escape hatch). They are rendered with `variant:
- *   'warning' | 'info'` to show what the component would look like; the icons are chosen here, not by the project
+ * - `type=Warning` / `type=Info` are not rendered: the project implements only success and error (no helper produces them)
  * - `title` / `caption` → the `title` / `text` props
  *
  * The "Live" block calls the real helpers (`useToastService`), so the real toast container shows them in the corner.
@@ -46,8 +44,6 @@ type Story = StoryObj<typeof meta>
 
 const variants = [
   { type: 'error', label: 'type=Error', icon: IconsList.AlertTriangleIcon },
-  { type: 'warning', label: 'type=Warning (no helper)', icon: IconsList.AlertTriangleIcon },
-  { type: 'info', label: 'type=Info (no helper)', icon: IconsList.InfoIcon },
   { type: 'success', label: 'type=Success', icon: IconsList.CheckCircleIcon },
 ]
 
