@@ -1,6 +1,7 @@
 import { useRouter } from 'vue-router'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import AppBreadcrumb from '../../layouts/components/AppBreadcrumb.vue'
+import { useProjectLayout } from './_projectLayout'
 
 /**
  * Figma: Design System B2B → breadcrumbs (node 283:3169).
@@ -22,7 +23,6 @@ import AppBreadcrumb from '../../layouts/components/AppBreadcrumb.vue'
  */
 const meta = {
   title: 'New UI kit style/breadcrumb (VBreadcrumbs)',
-  tags: ['autodocs'],
   parameters: { layout: 'padded' },
 } satisfies Meta
 
@@ -62,6 +62,7 @@ export const Light: Story = {
   render: () => ({
     components: { AppBreadcrumb },
     setup: () => {
+      useProjectLayout('light')
       useBreadcrumbRoute()
     },
     template: `
@@ -79,14 +80,15 @@ export const Dark: Story = {
   render: () => ({
     components: { AppBreadcrumb },
     setup: () => {
+      useProjectLayout('dark')
       useBreadcrumbRoute()
     },
     template: `
-      <v-theme-provider theme="dark" with-background class="pa-6">
+      <div class="pa-6">
         <div class="text-h5 mb-4">breadcrumb / dark</div>
         <div class="text-caption text-medium-emphasis mb-2">breadcrumb-slot</div>
         <AppBreadcrumb />
-      </v-theme-provider>
+      </div>
     `,
   }),
 }

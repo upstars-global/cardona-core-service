@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { useProjectLayout } from './_projectLayout'
 
 /**
  * Figma: Design System B2B → counter (node 2097:74, part of section 266:1099).
@@ -13,7 +14,6 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
  */
 const meta = {
   title: 'New UI kit style/counter (VBadge)',
-  tags: ['autodocs'],
   parameters: { layout: 'padded' },
 } satisfies Meta
 
@@ -29,7 +29,11 @@ const types = [
 export const Light: Story = {
   name: 'counter / light',
   render: () => ({
-    setup: () => ({ types }),
+    setup: () => {
+      useProjectLayout('light')
+
+      return { types }
+    },
     template: `
       <div>
         <div class="text-h5 mb-4">counter / light</div>

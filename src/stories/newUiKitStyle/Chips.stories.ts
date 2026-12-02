@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { useProjectLayout } from './_projectLayout'
 
 /**
  * Figma: Design System B2B → chips (node 201:2200).
  *
- * Built ONLY from default Vuetify `VChip` + project defaults (`src/plugins/vuetify/defaults.ts`).
- * No custom styles are added on purpose — this page exists to compare how far the
- * out-of-the-box look is from the Figma design.
+ * Built from `VChip` the way the project uses it (BadgeToggleGroup, CountriesSelect, BadgesField): `label`,
+ * `color`, `closable`; size and the close icon come from the project defaults
+ * (`defaults.ts` → `VChip.size = small`, `icons.ts` → `close = tabler-x`). No custom styles are added.
  *
  * Mapping of Figma variants (chip = label + trailing close icon):
  * - `type=primary-soft`  → `color="primary" variant="tonal"`
@@ -13,14 +14,13 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
  * - `type=neutral`       → `color="secondary" variant="tonal"`
  * - `type=danger`        → `color="error" variant="tonal"`
  * - `label` gives the 4px radius of the Figma chip (the default chip is a pill)
- * - `closable` + `close-icon="tabler-x"` gives the trailing close icon
+ * - `closable` gives the trailing close icon (project alias `close` / `delete` → `tabler-x`)
  *
  * Not rendered: `state=hover` — it cannot be pinned without custom CSS. A chip needs to be
  * clickable to react to hover, so `link` is set; hover the chips below to see the Vuetify behaviour.
  */
 const meta = {
   title: 'New UI kit style/chips (VChip)',
-  tags: ['autodocs'],
   parameters: { layout: 'padded' },
 } satisfies Meta
 
@@ -41,11 +41,9 @@ const chipsTemplate = `
       <v-chip
         :color="item.color"
         :variant="item.variant"
-        size="small"
         label
         link
         closable
-        close-icon="tabler-x"
       >
         Label
       </v-chip>
@@ -56,7 +54,11 @@ const chipsTemplate = `
 export const Light: Story = {
   name: 'chips / light',
   render: () => ({
-    setup: () => ({ types }),
+    setup: () => {
+      useProjectLayout('light')
+
+      return { types }
+    },
     template: `
       <div>
         <div class="text-h5 mb-4">chips / light</div>
@@ -69,12 +71,16 @@ export const Light: Story = {
 export const Dark: Story = {
   name: 'chips / dark',
   render: () => ({
-    setup: () => ({ types }),
+    setup: () => {
+      useProjectLayout('dark')
+
+      return { types }
+    },
     template: `
-      <v-theme-provider theme="dark" with-background class="pa-6">
+      <div class="pa-6">
         <div class="text-h5 mb-4">chips / dark</div>
         ${chipsTemplate}
-      </v-theme-provider>
+      </div>
     `,
   }),
 }

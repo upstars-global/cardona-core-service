@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import ItemActions from '../../components/templates/BaseList/_components/fields/ItemActions.vue'
+import { useProjectLayout } from './_projectLayout'
 
 /**
  * Figma: Design System B2B → context-menu (node 202:2346).
@@ -8,9 +10,10 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
  * (activator `VBtn` with `tabler-dots-vertical` → `VMenu` → `VList` → `VListItem prepend-icon`
  * + `VListItemTitle`).
  *
- * Built ONLY from default Vuetify `VMenu` / `VList` / `VListItem` / `VListItemTitle` + project
- * defaults. No custom styles are added on purpose — this page exists to compare how far the
- * out-of-the-box look is from the Figma design.
+ * The static blocks are `VList` / `VListItem` / `VListItemTitle` with the project styling only (defaults,
+ * global SCSS, default-layout `v-list.scss`); the live block is the real `ItemActions` component.
+ * No custom styles are added on purpose — this page exists to compare how far the project look is from
+ * the Figma design.
  *
  * Hover: Vuetify draws the hover overlay only for CLICKABLE list items (`@click`, `to`, `href`
  * or `link`). In ItemActions every item has `@click`; here the demo items have no handlers, so
@@ -30,7 +33,6 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
  */
 const meta = {
   title: 'New UI kit style/context-menu (VMenu)',
-  tags: ['autodocs'],
   parameters: { layout: 'padded' },
 } satisfies Meta
 
@@ -94,36 +96,37 @@ const avatarTemplate = `
   </v-card>
 `
 
-// Live menu with the same activator / list structure as ItemActions.vue.
+// The REAL BaseList row-actions menu, so the live block carries exactly the project styling.
+// `StorybookHome` is the only route of the Storybook router, so it stands in for details / edit pages.
 const liveMenuTemplate = `
-  <div :class="blockTitleClass">VMenu (live, analogue of BaseList ItemActions)</div>
-  <v-menu>
-    <template #activator="{ props }">
-      <v-btn v-bind="props" icon color="secondary" variant="text" size="small">
-        <v-icon icon="tabler-dots-vertical" color="grey-600" />
-      </v-btn>
-    </template>
-    <v-list>
-      <v-list-item link prepend-icon="tabler-eye">
-        <v-list-item-title>Details</v-list-item-title>
-      </v-list-item>
-      <v-list-item link prepend-icon="tabler-edit">
-        <v-list-item-title>Edit</v-list-item-title>
-      </v-list-item>
-      <v-list-item link class="text-error">
-        <template #prepend>
-          <v-icon icon="tabler-trash" />
-        </template>
-        <v-list-item-title class="text-error">Remove</v-list-item-title>
-      </v-list-item>
-    </v-list>
-  </v-menu>
+  <div :class="blockTitleClass">ItemActions (BaseList, live)</div>
+  <ItemActions
+    :item="item"
+    :config="config"
+    create-page-name="StorybookHome"
+    details-page-name="StorybookHome"
+    :get-update-route="getUpdateRoute"
+    can-update
+    can-update-item
+    can-remove-item
+  />
 `
+
+const liveMenuProps = {
+  item: { id: '1', isActive: true },
+  config: { withDeactivation: true, createFromCopy: false },
+  getUpdateRoute: () => ({ name: 'StorybookHome' }),
+}
 
 export const Light: Story = {
   name: 'context-menu / light',
   render: () => ({
-    setup: () => ({ blockTitleClass }),
+    components: { ItemActions },
+    setup: () => {
+      useProjectLayout('light')
+
+      return { blockTitleClass, ...liveMenuProps }
+    },
     template: `
       <div>
         <div class="text-h5 mb-4">context-menu / light</div>
@@ -139,12 +142,17 @@ export const Light: Story = {
 export const Dark: Story = {
   name: 'context-menu / dark',
   render: () => ({
-    setup: () => ({ blockTitleClass }),
+    components: { ItemActions },
+    setup: () => {
+      useProjectLayout('dark')
+
+      return { blockTitleClass, ...liveMenuProps }
+    },
     template: `
-      <v-theme-provider theme="dark" with-background class="pa-6">
+      <div class="pa-6">
         <div class="text-h5 mb-4">context-menu / dark</div>
         ${slotTemplate}
-      </v-theme-provider>
+      </div>
     `,
   }),
 }

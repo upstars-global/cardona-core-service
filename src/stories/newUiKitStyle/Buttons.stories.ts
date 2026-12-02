@@ -1,11 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { useProjectLayout } from './_projectLayout'
 
 /**
  * Figma: Design System B2B → buttons (node 137:37).
  *
- * Built ONLY from default Vuetify `VBtn` + project defaults (`src/plugins/vuetify/defaults.ts`).
- * No custom styles are added on purpose — this page exists to compare how far the
- * out-of-the-box look is from the Figma design.
+ * Built from `VBtn` with the project's own styling only: `src/plugins/vuetify/defaults.ts`, the global
+ * SCSS (`@core/scss/template/_components.scss`, `assets/styles/components/v-btn.scss`) and the project
+ * convention `class="v-btn--rectangle"` for icon-only buttons (see FiltersBlock, EditFieldWrapper).
+ * No custom styles are added on purpose — this page exists to compare how far the project look is
+ * from the Figma design.
  *
  * Mapping of Figma variants:
  * - `color=main / neutral / destructive` → `primary` / `secondary` / `error`
@@ -14,7 +17,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
  * - `style=tertiary`  → `variant="tonal"`
  * - `style=ghost`     → `variant="text"`
  * - `size=m` / `size=s` → default size (36px) / `size="small"` (28px); Figma is 40px / 32px
- * - `type=only icon`  → `<VBtn icon="tabler-trash">`
+ * - `type=only icon`  → `<VBtn class="v-btn--rectangle"><VIcon /></VBtn>` (project way to get a square icon button)
  * - `state=disabled` → `disabled`, `state=loading` → `loading`
  *
  * Not rendered: `state=hover` and `state=pressed` — they cannot be pinned without custom CSS.
@@ -25,7 +28,6 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
  */
 const meta = {
   title: 'New UI kit style/buttons (VBtn)',
-  tags: ['autodocs'],
   parameters: { layout: 'padded' },
 } satisfies Meta
 
@@ -75,13 +77,19 @@ const buildRows = (size: 'm' | 's'): Row[] =>
     spinnerClass: variants[style] === 'flat' ? `on-${colors[color]}` : `text-${colors[color]}`,
   }))
 
-const setup = () => ({
+const baseSetup = () => ({
   states: ['default', 'disabled', 'loading'],
   sizes: [
     { name: 'm', vuetifySize: 'default', rows: buildRows('m') },
     { name: 's', vuetifySize: 'small', rows: buildRows('s') },
   ],
 })
+
+const makeSetup = (theme: 'light' | 'dark') => () => {
+  useProjectLayout(theme)
+
+  return baseSetup()
+}
 
 const tableTemplate = (withIcons: boolean) => `
   <div v-for="size in sizes" :key="size.name" class="mb-8">
@@ -99,13 +107,14 @@ const tableTemplate = (withIcons: boolean) => `
           <td v-for="state in states" :key="state" class="text-center">
             <v-btn
               v-if="row.iconOnly"
-              icon="tabler-trash"
+              class="v-btn--rectangle"
               :color="row.color"
               :variant="row.variant"
               :size="size.vuetifySize"
               :disabled="state === 'disabled'"
               :loading="state === 'loading'"
             >
+              <v-icon icon="tabler-trash" />
               <template #loader>
                 <v-progress-circular indeterminate size="23" width="2" :class="row.spinnerClass" />
               </template>
@@ -134,7 +143,7 @@ const tableTemplate = (withIcons: boolean) => `
 export const Light: Story = {
   name: 'buttons / light',
   render: () => ({
-    setup,
+    setup: makeSetup('light'),
     template: `
       <div>
         <div class="text-h5 mb-4">buttons / light</div>
@@ -148,12 +157,12 @@ export const Light: Story = {
 export const Dark: Story = {
   name: 'buttons / dark',
   render: () => ({
-    setup,
+    setup: makeSetup('dark'),
     template: `
-      <v-theme-provider theme="dark" with-background class="pa-6">
+      <div class="pa-6">
         <div class="text-h5 mb-4">buttons / dark</div>
         ${tableTemplate(true)}
-      </v-theme-provider>
+      </div>
     `,
   }),
 }

@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { useProjectLayout } from './_projectLayout'
 
 /**
  * Figma: Design System B2B → accordion (node 264:494).
@@ -18,7 +19,6 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
  */
 const meta = {
   title: 'New UI kit style/accordion (VExpansionPanels)',
-  tags: ['autodocs'],
   parameters: { layout: 'padded' },
 } satisfies Meta
 
@@ -86,7 +86,7 @@ const groupedSlotTemplate = `
   </v-expansion-panels>
 `
 
-const setup = () => ({
+const baseSetup = () => ({
   sectionTitleClass,
   blockTitleClass,
 
@@ -100,10 +100,16 @@ const setup = () => ({
   groupedSlot: ref([2]),
 })
 
+const makeSetup = (theme: 'light' | 'dark') => () => {
+  useProjectLayout(theme)
+
+  return baseSetup()
+}
+
 export const Light: Story = {
   name: 'accordion / light',
   render: () => ({
-    setup,
+    setup: makeSetup('light'),
     template: `
       <div>
         <div :class="sectionTitleClass">accordion / light</div>
@@ -119,13 +125,13 @@ export const Light: Story = {
 export const Dark: Story = {
   name: 'accordion / dark',
   render: () => ({
-    setup,
+    setup: makeSetup('dark'),
     template: `
-      <v-theme-provider theme="dark" with-background class="pa-6">
+      <div class="pa-6">
         <div :class="sectionTitleClass">accordion / dark</div>
         ${cardSlotTemplate}
         ${groupedSlotTemplate}
-      </v-theme-provider>
+      </div>
     `,
   }),
 }
