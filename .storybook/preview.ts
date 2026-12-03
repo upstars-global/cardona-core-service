@@ -1,3 +1,5 @@
+// First, as in the app: `plugins/3.toast.ts` imports it before the global stylesheets below.
+import '../src/assets/styles/components/toastification.scss'
 import type { Preview } from '@storybook/vue3-vite'
 import { setup } from '@storybook/vue3-vite'
 import { createPinia, setActivePinia } from 'pinia'
@@ -8,8 +10,15 @@ import * as components from 'vuetify/components'
 import { VBtn } from 'vuetify/components/VBtn'
 import * as directives from 'vuetify/directives'
 
+// Vuetify component overrides the app loads in src/plugins/vuetify/index.ts (base/libs/vuetify/_overrides.scss +
+// template/libs/vuetify/overrides.scss). Same order as in the app: before 'vuetify/styles'.
+import '../src/@core/scss/template/libs/vuetify/index.scss'
 // Vuetify base styles (must come before project overrides)
 import 'vuetify/styles'
+// Layout styles the panels (cardona, marbella, compostela, alaro) load in their entry file
+// (`import 'cardona-core-service/src/@layouts/styles/index.scss'`): `_global`, `_classes` and the stylesheet of
+// `vue3-perfect-scrollbar` (`.ps` overflow, rails, thumbs). The core dev app does not load it, the real products do.
+import '../src/@layouts/styles/index.scss'
 // Iconify icon definitions — all .tabler-* and .custom-* mask-image classes.
 // This is the bundled output of `npm run build:icons` and must be loaded
 // before any component renders a <v-icon>, otherwise icons appear as empty boxes.
@@ -33,6 +42,11 @@ import registerVueSelect from '../src/plugins/select'
 import '../src/extensions/array'
 import '../src/extensions/string'
 import enMessages from '../src/plugins/i18n/locales/en.json'
+// The app registers it as a plugin (src/plugins/webfontloader.ts, `Public Sans` from Google Fonts); the body font of the
+// whole project, so Storybook has to load it too or every component is measured in the fallback font.
+import loadWebFonts from '../src/plugins/webfontloader'
+
+loadWebFonts()
 
 const vuetify = createVuetify({
   components,

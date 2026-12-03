@@ -18,6 +18,21 @@ const config: StorybookConfig = {
 
   viteFinal(config, { configType }) {
     return mergeConfig(config, {
+      plugins: [
+        {
+          // The real `layouts/default.vue` imports its menu from `@/navigation/vertical/apps-and-pages`. Only that menu DATA is
+          // replaced (headings, groups, nested items, enough items to scroll): the layout and every style stay the project's.
+          // A plugin instead of an alias because the `@` alias is applied first and would turn the import into a path.
+          name: 'storybook-nav-data',
+          enforce: 'pre' as const,
+          resolveId(source: string) {
+            if (/navigation\/vertical\/apps-and-pages(\/index(\.ts)?)?$/.test(source))
+              return r('../src/stories/newUiKitStyle/_navigation.ts')
+
+            return null
+          },
+        },
+      ],
       // When building for production (npm run build-storybook → public/storybook/),
       // assets must be referenced relative to the /storybook/ sub-path.
       // In dev mode (storybook dev -p 6006) the base stays at '/' so the dev
