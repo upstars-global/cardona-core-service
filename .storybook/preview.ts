@@ -5,6 +5,7 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 import { createI18n } from 'vue-i18n'
 import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
+import { VBtn } from 'vuetify/components/VBtn'
 import * as directives from 'vuetify/directives'
 
 // Vuetify base styles (must come before project overrides)
@@ -21,7 +22,14 @@ import '../src/assets/styles/styles.scss'
 import { themes } from '../src/plugins/vuetify/theme'
 import defaults from '../src/plugins/vuetify/defaults'
 import { icons } from '../src/plugins/vuetify/icons'
-import { fullDateDirective } from '../src/directives/date'
+// All custom directives the app registers in main.ts: v-day-date, v-full-date,
+// v-full-date-with-seconds, v-currency, v-number.
+import { initDirectives } from '../src/directives'
+// vue-toastification plugin (components call useToast()).
+import registerToast from '../src/plugins/3.toast'
+// Registers `VueSelect` globally and applies the shared `Deselect` icon override,
+// the same way the app does it in src/plugins/select.ts.
+import registerVueSelect from '../src/plugins/select'
 import '../src/extensions/array'
 import '../src/extensions/string'
 import enMessages from '../src/plugins/i18n/locales/en.json'
@@ -29,6 +37,8 @@ import enMessages from '../src/plugins/i18n/locales/en.json'
 const vuetify = createVuetify({
   components,
   directives,
+  // Same alias as in src/plugins/vuetify/index.ts.
+  aliases: { IconBtn: VBtn },
   theme: { themes },
   defaults,
   icons,
@@ -62,7 +72,9 @@ setup((app) => {
   app.use(pinia)
   app.use(router)
   app.use(i18n)
-  app.directive('full-date', fullDateDirective)
+  registerVueSelect(app)
+  registerToast(app)
+  initDirectives(app)
   app.provide('modal', mockModal)
 })
 
