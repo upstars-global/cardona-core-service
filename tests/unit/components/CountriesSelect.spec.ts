@@ -40,15 +40,15 @@ const DATA_TEST_ID = {
   COUNTRIES_SELECT_INPUT: 'countries-select-input',
 }
 
-const mountInForm = (formProps: typeof defaultProps) => {
-  const state = reactive(formProps)
+const mountInForm = (...selectsProps: Array<typeof defaultProps>) => {
+  const state = reactive(selectsProps.map((selectProps, index) => ({ ...selectProps, id: index })))
   let validateForm!: FormContext['validate']
 
   const FormHost = defineComponent({
     setup: () => {
       validateForm = useForm().validate
 
-      return () => h(CountriesSelect, state)
+      return () => h('div', state.map(({ id, ...selectProps }) => h(CountriesSelect, { key: id, ...selectProps })))
     },
   })
 
@@ -265,7 +265,7 @@ describe('CountriesSelect.spec', () => {
     await flushPromises()
     await validate()
 
-    state.modelValue = ['UA']
+    state[0].modelValue = ['UA']
     await flushPromises()
 
     testOn.notExistElement({ wrapper, testId: DATA_TEST_ID.COUNTRIES_SELECT_ERROR })
@@ -282,5 +282,24 @@ describe('CountriesSelect.spec', () => {
     expect(valid).toBe(true)
     testOn.notExistElement({ wrapper, testId: DATA_TEST_ID.COUNTRIES_SELECT_ERROR })
     testOn.existElement({ wrapper, testId: DATA_TEST_ID.COUNTRIES_SELECT_DESCRIPTION })
+  })
+
+  it('Expect removing an invalid select does not pass its error to the remaining one', async () => {
+    props.required = true
+
+    const { wrapper, state, validate } = mountInForm(props, { ...props, modelValue: ['UA'] })
+
+    await flushPromises()
+    await validate()
+
+    testOn.checkLengthElements({ wrapper, testId: DATA_TEST_ID.COUNTRIES_SELECT_ERROR, all: true }, 1)
+
+    state.splice(0, 1)
+    await flushPromises()
+
+    const { valid } = await validate()
+
+    expect(valid).toBe(true)
+    testOn.notExistElement({ wrapper, testId: DATA_TEST_ID.COUNTRIES_SELECT_ERROR })
   })
 })

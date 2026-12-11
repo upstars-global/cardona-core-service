@@ -2,6 +2,7 @@
 import { computed, inject, onBeforeMount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Field } from 'vee-validate'
+import { v4 as uuidv4 } from 'uuid'
 import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
 import { sortBy } from 'lodash'
 import type { RegionInfo } from '../@model/regions'
@@ -21,7 +22,6 @@ const props = defineProps<{
   customLabel?: string
   customDescription?: string
   required?: boolean
-  name?: string
   addAllBtn?: boolean
   presetCodes?: RegionInfo[]
 }>()
@@ -262,7 +262,7 @@ const singleMode = computed(() => props.allowedOnly || props.bannedOnly)
 const keyID = Math.random()
 
 const veeField = ref<InstanceType<typeof Field> | null>(null)
-const fieldName = computed(() => props.name || `countries-select-${keyID}`)
+const fieldName = `countries-select-${uuidv4()}`
 const fieldRules = computed(() => props.required ? { required: true } : {})
 const validationLabel = computed(() => (props.customLabel || countriesRadioLabel.value).toLowerCase())
 
