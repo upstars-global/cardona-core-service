@@ -127,6 +127,7 @@ export const IconsList = {
   ChartBar: 'tabler-chart-bar',
   ChartLine: 'tabler-chart-line',
   LanguageKatakana: 'tabler-language-katakana',
+  Language: 'tabler-language',
   BrandTypescript: 'tabler-brand-typescript',
   ExclamationMark: 'tabler-exclamation-mark',
   ArrowRight: 'tabler-arrow-right',
