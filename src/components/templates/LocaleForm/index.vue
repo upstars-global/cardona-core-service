@@ -14,6 +14,9 @@ import { useLocaleStore } from '../../../stores/locale'
 import { useTextEditorStore } from '../../../stores/textEditor'
 import { useUserStore } from '../../../stores/user'
 import { useAppConfigCoreStore } from '../../../stores/appConfigCore'
+import BaseEmptyCard from '../../../components/BaseEmptyCard.vue'
+import { IconsList } from '../../../@model/enums/icons'
+import type { Nullable } from '../../../@model'
 
 interface Props {
   modelValue: TranslationForm
@@ -40,13 +43,17 @@ const appConfigCorStore = useAppConfigCoreStore()
 
 const selectEditeInput = ref('')
 const selectedProject = computed(() => userStore.getSelectedProject)
-const mainLocale = computed<string>(() => selectedProject.value?.mainLocale || 'ru')
+const mainLocale = computed<Nullable<string>>(() => selectedProject.value?.mainLocale || null)
 const allLocales = computed(() => localeStore.allLocales)
 
 const isMainLocale = (locale: string): boolean => locale === mainLocale.value
 
-const projectLocales = computed<string[]>(() => {
-  const locales: string[] = selectedProject.value?.locales || []
+const projectLocales = computed<Nullable<string[]>>(() => {
+  if (!mainLocale.value)
+    return null
+  const locales: Nullable<string[]> = selectedProject.value?.locales || null
+  if (!locales)
+    return null
 
   return locales.includes(mainLocale.value) ? locales : [mainLocale.value, ...locales]
 })
@@ -57,7 +64,7 @@ watch(
     if (!props.form.fieldTranslations)
       return
     Object.keys(props.form.fieldTranslations).forEach((item: string) => {
-      projectLocales.value.forEach((locale: string) => {
+      projectLocales.value?.forEach((locale: string) => {
         if (!isMainLocale(locale) && !props.form.fieldTranslations[item]?.[locale])
           props.form.fieldTranslations[item][locale] = { value: '', disabled: false }
       })
@@ -125,7 +132,10 @@ const getValue = (locale: string, key: string): string => {
 </script>
 
 <template>
-  <VCard class="locale-tab">
+  <VCard
+    v-if="mainLocale && projectLocales"
+    class="locale-tab"
+  >
     <template #title>
       {{ $t('locale.localization') }}
 
@@ -223,6 +233,13 @@ const getValue = (locale: string, key: string): string => {
       </div>
     </VCardText>
   </VCard>
+  <BaseEmptyCard
+    v-else
+    disabled
+    :icon="IconsList.Language"
+    :title="$t('locale.empty.title')"
+    :sub-title="$t('locale.empty.description')"
+  />
 </template>
 
 <style lang="scss">
