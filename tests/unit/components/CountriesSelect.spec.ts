@@ -1,13 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { cloneDeep } from 'lodash'
-import { nextTick } from 'vue'
+import { defineComponent, h, nextTick, reactive } from 'vue'
 import { flushPromises } from '@vue/test-utils'
+import { useForm } from 'vee-validate'
+import type { FormContext } from 'vee-validate'
 import CountriesSelect from '../../../src/components/CountriesSelect.vue'
 
 import { setMountComponent } from '../utils'
 import { mockModal } from '../mocks/modal-provide-config'
 import { regionFetchListResultMock } from '../mocks/country-select'
 import { testOn } from '../templates/shared-tests/test-case-generator'
+import { i18n } from '../../../src/plugins/i18n'
+import '../../../src/@model/validations'
 
 export const global = {
   provide: { modal: mockModal },
@@ -32,6 +36,33 @@ const DATA_TEST_ID = {
   TOGGLE_MODE_COUNTRIES: 'toggle-mode-countries',
   COUNTRIES_SELECT_LABEL: 'countries-select-label',
   COUNTRIES_SELECT_DESCRIPTION: 'countries-select-description',
+  COUNTRIES_SELECT_ERROR: 'countries-select-error',
+  COUNTRIES_SELECT_INPUT: 'countries-select-input',
+}
+
+const mountInForm = (formProps: typeof defaultProps) => {
+  const state = reactive(formProps)
+  let validateForm!: FormContext['validate']
+
+  const FormHost = defineComponent({
+    setup: () => {
+      validateForm = useForm().validate
+
+      return () => h(CountriesSelect, state)
+    },
+  })
+
+  const wrapper = setMountComponent(FormHost)({}, global)
+
+  const validate = async () => {
+    const result = await validateForm()
+
+    await flushPromises()
+
+    return result
+  }
+
+  return { wrapper, state, validate }
 }
 
 const getExpectedSelectedRegions = (countryOrRegion: string) => {
@@ -206,5 +237,50 @@ describe('CountriesSelect.spec', () => {
 
     expect(selectedRegionCodes).toHaveLength(allRegionCodes.length)
     expect(selectedRegionCodes).toEqual(expect.arrayContaining(allRegionCodes))
+  })
+
+  it('Expect required empty value blocks form validation and shows error', async () => {
+    props.required = true
+    props.customLabel = i18n.t('component.countriesSelect.allowedCountries')
+
+    const { wrapper, validate } = mountInForm(props)
+
+    await flushPromises()
+
+    const { valid } = await validate()
+
+    expect(valid).toBe(false)
+    testOn.equalTextValue(
+      { wrapper, testId: DATA_TEST_ID.COUNTRIES_SELECT_ERROR },
+      i18n.t('validations.required', { _field_: props.customLabel.toLowerCase() }),
+    )
+    testOn.existClass({ wrapper, testId: DATA_TEST_ID.COUNTRIES_SELECT_INPUT }, 'error')
+  })
+
+  it('Expect required error is cleared after value is selected', async () => {
+    props.required = true
+
+    const { wrapper, state, validate } = mountInForm(props)
+
+    await flushPromises()
+    await validate()
+
+    state.modelValue = ['UA']
+    await flushPromises()
+
+    testOn.notExistElement({ wrapper, testId: DATA_TEST_ID.COUNTRIES_SELECT_ERROR })
+    testOn.notExistClasses({ wrapper, testId: DATA_TEST_ID.COUNTRIES_SELECT_INPUT }, 'error')
+  })
+
+  it('Expect not required empty value passes form validation', async () => {
+    const { wrapper, validate } = mountInForm(props)
+
+    await flushPromises()
+
+    const { valid } = await validate()
+
+    expect(valid).toBe(true)
+    testOn.notExistElement({ wrapper, testId: DATA_TEST_ID.COUNTRIES_SELECT_ERROR })
+    testOn.existElement({ wrapper, testId: DATA_TEST_ID.COUNTRIES_SELECT_DESCRIPTION })
   })
 })

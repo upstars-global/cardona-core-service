@@ -373,6 +373,7 @@ defineExpose({
             :placeholder="$t('component.countriesSelect.placeholder')"
             class="select-field"
             :class="{ error: Boolean(errorMessage) }"
+            data-test-id="countries-select-input"
             @option:selected="onSelectItem"
           >
             <template #open-indicator="{ attributes }">
