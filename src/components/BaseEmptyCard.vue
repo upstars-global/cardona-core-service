@@ -2,6 +2,10 @@
 import { IconsList } from '../@model/enums/icons'
 import { VSizes, VVariants } from '../@model/vuetify'
 
+defineOptions({
+  name: 'BaseEmptyCard',
+})
+
 withDefaults(defineProps<{
   btnText: string
   title: string

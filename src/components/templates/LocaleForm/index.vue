@@ -14,7 +14,7 @@ import { useLocaleStore } from '../../../stores/locale'
 import { useTextEditorStore } from '../../../stores/textEditor'
 import { useUserStore } from '../../../stores/user'
 import { useAppConfigCoreStore } from '../../../stores/appConfigCore'
-import EmptyCard from '../../../components/EmptyCard.vue'
+import BaseEmptyCard from '../../../components/BaseEmptyCard.vue'
 import { IconsList } from '../../../@model/enums/icons'
 
 interface Props {
@@ -232,7 +232,7 @@ const getValue = (locale: string, key: string): string => {
       </div>
     </VCardText>
   </VCard>
-  <EmptyCard
+  <BaseEmptyCard
     v-else
     disabled
     :icon="IconsList.Language"
