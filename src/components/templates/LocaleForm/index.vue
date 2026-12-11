@@ -16,6 +16,7 @@ import { useUserStore } from '../../../stores/user'
 import { useAppConfigCoreStore } from '../../../stores/appConfigCore'
 import BaseEmptyCard from '../../../components/BaseEmptyCard.vue'
 import { IconsList } from '../../../@model/enums/icons'
+import type { Nullable } from '../../../@model'
 
 interface Props {
   modelValue: TranslationForm
@@ -42,15 +43,15 @@ const appConfigCorStore = useAppConfigCoreStore()
 
 const selectEditeInput = ref('')
 const selectedProject = computed(() => userStore.getSelectedProject)
-const mainLocale = computed<string | null>(() => selectedProject.value?.mainLocale || null)
+const mainLocale = computed<Nullable<string>>(() => selectedProject.value?.mainLocale || null)
 const allLocales = computed(() => localeStore.allLocales)
 
 const isMainLocale = (locale: string): boolean => locale === mainLocale.value
 
-const projectLocales = computed<string[] | null>(() => {
+const projectLocales = computed<Nullable<string[]>>(() => {
   if (!mainLocale.value)
     return null
-  const locales: string[] | null = selectedProject.value?.locales || null
+  const locales: Nullable<string[]> = selectedProject.value?.locales || null
   if (!locales)
     return null
 
