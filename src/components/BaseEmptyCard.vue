@@ -7,12 +7,12 @@ defineOptions({
 })
 
 withDefaults(defineProps<{
-  btnText: string
+  btnText?: string
   title: string
   subTitle: string
   icon?: IconsList
   disabled?: boolean
-}>(), { icon: IconsList.FilledGiftIcon })
+}>(), { icon: IconsList.FilledGiftIcon, btnText: '' })
 defineEmits<{ (event: 'add'): void }>()
 </script>
 
@@ -46,7 +46,7 @@ defineEmits<{ (event: 'add'): void }>()
         <slot name="actions">
           <div class="empty-card-action d-flex justify-center pt-6">
             <VBtn
-              v-if="!disabled"
+              v-if="!disabled && btnText"
               data-test-id="empty-card-button"
               :prepend-icon="IconsList.PlusIcon"
               :variant="VVariants.Outlined"

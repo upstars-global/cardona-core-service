@@ -94,7 +94,7 @@ describe('LocaleForm.vue', () => {
       expect(wrapper.findAll('.row-item-field-translations')).toHaveLength(1)
     })
 
-    it('falls back to "ru" as mainLocale when selectedProject is null', () => {
+    it('renders the empty card instead of the form when selectedProject is null', () => {
       mockUseUserStore.mockReturnValue({ getSelectedProject: null })
 
       const wrapper = mount(LocaleForm, {
@@ -102,7 +102,46 @@ describe('LocaleForm.vue', () => {
         global: { stubs },
       })
 
-      expect(wrapper.findAll('.row-item-field-translations')).toHaveLength(1)
+      expect(wrapper.findAll('.row-item-field-translations')).toHaveLength(0)
+      expect(wrapper.find('.locale-tab').exists()).toBe(false)
+      expect(wrapper.find('[data-test-id="empty-card-title"]').exists()).toBe(true)
+      expect(wrapper.find('[data-test-id="empty-card-button"]').exists()).toBe(false)
+    })
+
+    it('renders the empty card when mainLocale is missing', () => {
+      mockUseUserStore.mockReturnValue({
+        getSelectedProject: { mainLocale: '', locales: PROJECT_LOCALES },
+      })
+
+      const wrapper = mount(LocaleForm, {
+        props: defaultProps(makeForm()),
+        global: { stubs },
+      })
+
+      expect(wrapper.find('[data-test-id="empty-card-title"]').exists()).toBe(true)
+      expect(wrapper.findAll('.row-item-field-translations')).toHaveLength(0)
+    })
+
+    it('renders the empty card when project has no locales array', () => {
+      mockUseUserStore.mockReturnValue({
+        getSelectedProject: { mainLocale: 'ru' },
+      })
+
+      const wrapper = mount(LocaleForm, {
+        props: defaultProps(makeForm()),
+        global: { stubs },
+      })
+
+      expect(wrapper.find('[data-test-id="empty-card-title"]').exists()).toBe(true)
+    })
+
+    it('does not touch fieldTranslations when the empty card is shown', () => {
+      mockUseUserStore.mockReturnValue({ getSelectedProject: null })
+      const form = makeForm()
+
+      mount(LocaleForm, { props: defaultProps(form), global: { stubs } })
+
+      expect(form.fieldTranslations.title).toEqual({})
     })
   })
 
