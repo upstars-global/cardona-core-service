@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, inject, onBeforeMount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Field } from 'vee-validate'
+import { v4 as uuidv4 } from 'uuid'
 import { PerfectScrollbar } from 'vue3-perfect-scrollbar'
 import { sortBy } from 'lodash'
 import type { RegionInfo } from '../@model/regions'
@@ -259,6 +261,16 @@ const singleMode = computed(() => props.allowedOnly || props.bannedOnly)
 
 const keyID = Math.random()
 
+const veeField = ref<InstanceType<typeof Field> | null>(null)
+const fieldName = `countries-select-${uuidv4()}`
+const fieldRules = computed(() => props.required ? { required: true } : {})
+const validationLabel = computed(() => (props.customLabel || countriesRadioLabel.value).toLowerCase())
+
+watch(() => props.modelValue, () => {
+  if (veeField.value?.errorMessage)
+    veeField.value.validate()
+}, { flush: 'post' })
+
 const isVisiblePresetOptions = computed(() => {
   if (!props.presetCodes)
     return true
@@ -301,71 +313,95 @@ defineExpose({
       </VBtnToggle>
     </div>
 
-    <div class="mt-4">
-      <div class="mb-1 field-generator-label text-body-2 text-high-emphasis d-flex justify-space-between align-baseline">
+    <Field
+      ref="veeField"
+      :model-value="modelValue"
+      :name="fieldName"
+      :label="validationLabel"
+      :rules="fieldRules"
+      :validate-on-blur="false"
+      :validate-on-change="false"
+      :validate-on-input="false"
+      :validate-on-model-update="false"
+    >
+      <template #default="{ errorMessage }">
+        <div class="mt-4">
+          <div class="mb-1 field-generator-label text-body-2 text-high-emphasis d-flex justify-space-between align-baseline">
+            <span
+              :class="{ required }"
+              data-test-id="countries-select-label"
+            >
+              {{ customLabel ? customLabel : countriesRadioLabel }}
+            </span>
+
+            <div>
+              <VBtn
+                v-if="addAllBtn && regionsOptions.isNotEmpty && isVisiblePresetOptions"
+                :variant="VVariants.Tonal"
+                :size="VSizes.Small"
+                :disabled="disabled"
+                data-test-id="add-all-btn"
+                @click="onClickAddAll"
+              >
+                <VIcon :icon="IconsList.PlaylistAdd" />
+
+                {{ $t('component.countriesSelect.addAllCountries') }}
+              </VBtn>
+
+              <VBtn
+                v-if="selectedCountriesVisible.size"
+                class="ml-2"
+                :color="VColors.Error"
+                :variant="VVariants.Tonal"
+                :size="VSizes.Small"
+                :disabled="disabled"
+                @click="modal.showModal(ModalsIds.RemoveAllCountries + keyID)"
+              >
+                <VIcon :icon="IconsList.PlaylistX" />
+
+                {{ $t('action.removeAll') }}
+              </VBtn>
+            </div>
+          </div>
+
+          <VueSelect
+            ref="selectRef"
+            append-to-body
+            :calculate-position="withPopper()"
+            :disabled="disabled"
+            :options="regionsOptions"
+            :placeholder="$t('component.countriesSelect.placeholder')"
+            class="select-field"
+            :class="{ error: Boolean(errorMessage) }"
+            data-test-id="countries-select-input"
+            @option:selected="onSelectItem"
+          >
+            <template #open-indicator="{ attributes }">
+              <VIcon
+                v-bind="attributes"
+                :icon="IconsList.ChevronDownIcon"
+              />
+            </template>
+          </VueSelect>
+        </div>
+
         <span
-          :class="{ required }"
-          data-test-id="countries-select-label"
+          v-if="errorMessage"
+          class="text-error text-caption mt-1"
+          data-test-id="countries-select-error"
         >
-          {{ customLabel ? customLabel : countriesRadioLabel }}
+          {{ errorMessage }}
         </span>
 
-        <div>
-          <VBtn
-            v-if="addAllBtn && regionsOptions.isNotEmpty && isVisiblePresetOptions"
-            :variant="VVariants.Tonal"
-            :size="VSizes.Small"
-            :disabled="disabled"
-            data-test-id="add-all-btn"
-            @click="onClickAddAll"
-          >
-            <VIcon :icon="IconsList.PlaylistAdd" />
-
-            {{ $t('component.countriesSelect.addAllCountries') }}
-          </VBtn>
-
-          <VBtn
-            v-if="selectedCountriesVisible.size"
-            class="ml-2"
-            :color="VColors.Error"
-            :variant="VVariants.Tonal"
-            :size="VSizes.Small"
-            :disabled="disabled"
-            @click="modal.showModal(ModalsIds.RemoveAllCountries + keyID)"
-          >
-            <VIcon :icon="IconsList.PlaylistX" />
-
-            {{ $t('action.removeAll') }}
-          </VBtn>
-        </div>
-      </div>
-
-      <VueSelect
-        ref="selectRef"
-        append-to-body
-        :calculate-position="withPopper()"
-        :disabled="disabled"
-        :options="regionsOptions"
-        :placeholder="$t('component.countriesSelect.placeholder')"
-        class="select-field"
-        @option:selected="onSelectItem"
-      >
-        <template #open-indicator="{ attributes }">
-          <VIcon
-            v-bind="attributes"
-            :icon="IconsList.ChevronDownIcon"
-          />
-        </template>
-      </VueSelect>
-    </div>
-
-    <span
-      v-if="!required"
-      class="text-sm text-color-mute mt-1"
-      data-test-id="countries-select-description"
-    >
-      {{ customDescription || $t('component.countriesSelect.description') }}
-    </span>
+        <span
+          v-else-if="!required"
+          class="text-sm text-color-mute mt-1"
+          data-test-id="countries-select-description"
+        >
+          {{ customDescription || $t('component.countriesSelect.description') }}
+        </span>
+      </template>
+    </Field>
 
     <div
       v-if="selectedCountriesVisible.size"
