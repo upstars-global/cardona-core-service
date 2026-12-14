@@ -5,9 +5,9 @@ import { IconsList } from '../../../src/@model/enums/icons'
 import BaseEmptyCard from '../../../src/components/BaseEmptyCard.vue'
 
 interface Props {
-  btnText: string
+  btnText?: string
   title: string
-  subTitle: string
+  subTitle?: string
   icon?: IconsList
   disabled?: boolean
 }
@@ -26,6 +26,8 @@ const defaultProps: Props = {
 }
 
 const EVENT = 'add'
+const ACTIONS_SLOT = { actions: '<div data-test-id="custom-actions" />' }
+const CUSTOM_ACTIONS_SELECTOR = '[data-test-id="custom-actions"]'
 const ICON_SELECTOR = `i${getSelectorTestId(TEST_IDS.ICON)}`
 
 const getMountComponent = setMountComponent(BaseEmptyCard)
@@ -71,10 +73,45 @@ describe('BaseEmptyCard.vue', () => {
     testOn.existClass({ wrapper, selector: ICON_SELECTOR }, IconsList.ActivityIcon)
   })
 
-  it('should replace the default button with the "actions" slot', () => {
-    const wrapper = getMountComponent(props, {}, { actions: '<div data-test-id="custom-actions" />' })
+  it('should not render subtitle when it is not passed', () => {
+    delete props.subTitle
 
-    expect(wrapper.find('[data-test-id="custom-actions"]').exists()).toBe(true)
+    const wrapper = getMountComponent(props)
+
+    testOn.equalTextValue({ wrapper, testId: TEST_IDS.TITLE }, props.title)
+    testOn.notExistElement({ wrapper, testId: TEST_IDS.SUBTITLE }, 'subtitle')
+  })
+
+  it('should not render button when "btnText" is not passed', () => {
+    delete props.btnText
+
+    const wrapper = getMountComponent(props)
+
+    testOn.notExistElement({ wrapper, testId: TEST_IDS.BUTTON }, 'button')
+    expect(wrapper.find('.actions').exists()).toBe(false)
+  })
+
+  it('should replace the default button with the "actions" slot', () => {
+    const wrapper = getMountComponent(props, {}, ACTIONS_SLOT)
+
+    expect(wrapper.find(CUSTOM_ACTIONS_SELECTOR).exists()).toBe(true)
     expect(wrapper.find(getSelectorTestId(TEST_IDS.BUTTON)).exists()).toBe(false)
+  })
+
+  it('should not render the "actions" slot when disabled', () => {
+    props.disabled = true
+
+    const wrapper = getMountComponent(props, {}, ACTIONS_SLOT)
+
+    expect(wrapper.find(CUSTOM_ACTIONS_SELECTOR).exists()).toBe(false)
+    expect(wrapper.find('.actions').exists()).toBe(false)
+  })
+
+  it('should not render the "actions" slot when "btnText" is not passed', () => {
+    delete props.btnText
+
+    const wrapper = getMountComponent(props, {}, ACTIONS_SLOT)
+
+    expect(wrapper.find(CUSTOM_ACTIONS_SELECTOR).exists()).toBe(false)
   })
 })

@@ -9,7 +9,7 @@ defineOptions({
 withDefaults(defineProps<{
   btnText?: string
   title: string
-  subTitle: string
+  subTitle?: string
   icon?: IconsList
   disabled?: boolean
 }>(), { icon: IconsList.FilledGiftIcon, btnText: '' })
@@ -36,17 +36,20 @@ defineEmits<{ (event: 'add'): void }>()
           {{ title }}
         </div>
         <div
+          v-if="subTitle"
           class="description text-color-mute"
           data-test-id="empty-card-subtitle"
         >
           {{ subTitle }}
         </div>
       </div>
-      <div class="actions">
+      <div
+        v-if="!disabled && btnText"
+        class="actions"
+      >
         <slot name="actions">
           <div class="empty-card-action d-flex justify-center pt-6">
             <VBtn
-              v-if="!disabled && btnText"
               data-test-id="empty-card-button"
               :prepend-icon="IconsList.PlusIcon"
               :variant="VVariants.Outlined"
@@ -69,5 +72,5 @@ defineEmits<{ (event: 'add'): void }>()
   padding: 24px;
   max-width: 130px;
   border-radius: 100%;
-  }
+}
 </style>
