@@ -14,3 +14,6 @@
 - INGEST components/NumberField, components/FieldGenerator
 - INGEST models/number, components/NumberField
 - INGEST models/number
+- INGEST components/LocaleForm, components/BaseEmptyCard (icons.ts skipped: enum list, nothing non-obvious)
+- INGEST components/LocaleForm
+- INGEST components/BaseEmptyCard
