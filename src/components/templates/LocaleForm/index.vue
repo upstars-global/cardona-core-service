@@ -238,7 +238,6 @@ const getValue = (locale: string, key: string): string => {
     disabled
     :icon="IconsList.Language"
     :title="$t('locale.empty.title')"
-    :sub-title="$t('locale.empty.description')"
   />
 </template>
 
