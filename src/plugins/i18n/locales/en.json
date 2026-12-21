@@ -1038,6 +1038,10 @@
       "description": "Text",
       "text": "Text",
       "textWithCb": "Text with callback"
+    },
+    "empty": {
+      "title": "No localizations available",
+      "description": "Localization is not available for this game category"
     }
   },
   "customMenu": {

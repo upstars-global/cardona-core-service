@@ -13,9 +13,16 @@ export const trimEdges = (value: string): string => value.trimEnd().trimStart()
 export const transformFormData = (form): object => {
   const textEditorStore = useTextEditorStore()
   const userStore = useUserStore()
+  const { mainLocale = null, locales = null } = userStore.getSelectedProject || {}
+  // Mirrors the empty state of LocaleForm: no main locale or no project locales -> nothing to send
+  const isLocalizationUnavailable = !mainLocale || !locales
+  const localizationKeys = ['fieldTranslations', 'localisationParameters']
 
   return Object.entries(form).reduce((acc, [key, valueData]: [string, any]) => {
-    if (valueData instanceof DateBaseField || valueData instanceof NumberRangeBaseField) {
+    if (isLocalizationUnavailable && localizationKeys.includes(key)) {
+      acc[key] = null
+    }
+    else if (valueData instanceof DateBaseField || valueData instanceof NumberRangeBaseField) {
       const transformedValue = valueData.transformField()
 
       if (typeof transformedValue === 'string')
@@ -35,10 +42,8 @@ export const transformFormData = (form): object => {
     else if (isObject(valueData)) {
       let valueDataInner = JSON.parse(JSON.stringify(valueData))
       if (key === 'fieldTranslations') {
-        const { mainLocale = 'ru' } = userStore.getSelectedProject
-
         Object.keys(valueDataInner).forEach(keyInner => {
-          valueDataInner[keyInner][mainLocale].value = form[keyInner] ? form[keyInner]?.value : form.seo[keyInner]?.value
+          valueDataInner[keyInner][mainLocale!].value = form[keyInner] ? form[keyInner]?.value : form.seo[keyInner]?.value
         })
       }
       else if (key === 'localisationParameters') {
